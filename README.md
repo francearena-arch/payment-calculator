@@ -1,4 +1,4 @@
-# Nexi Payment Calculator 5.5.21
+# Nexi Payment Calculator 5.5.22
 
 Stateless browser calculator for one Nexi offer against one competitor offer. Each side independently supports Split Blend or IC++. DE/FR/EN/IT UI and PDF output are supported.
 
@@ -150,3 +150,4 @@ PDF creation stays actionable after manual edits, regardless of the optional pri
 ## 5.5.18 language quality
 
 English, French and Italian copy has been revised across the interface, validation and PDF export. Industry names are localised for display only; stored option IDs, tariffs, formulas and the approved German internal email remain unchanged. Setup cost labels now accurately describe one-off setup in the first year. See docs/RELEASE-5.5.18.md for scope and validation.
+
