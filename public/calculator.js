@@ -37,7 +37,7 @@ function context(){const c={volume:num($('volume').value),tx:num($('tx').value),
 function cost(o,c,v=c.volume){const tx=v*c.tx/c.volume,blocks=Object.fromEntries(kinds.map(k=>[k.id,{share:(+k.share)/100,volume:v*(+k.share)/100,tx:txMixEnabled?(+k.tx)*v/c.volume:tx*(+k.share)/100}]));let acquiring=0,interchange=0,scheme=0,twint=0;for(const k of kinds){const b=blocks[k.id];if(k.id==='twint'){twint=b.volume*(+o.rates.twint)/100+b.tx*(+o.fixed.twint);continue;}const base=o.model==='split'?+o.rates[k.id]:+o.rate;acquiring+=b.volume*base/100+b.tx*(+o.fixed[k.id]);if(o.model==='icpp'){interchange+=b.volume*(+k.ic)/100;scheme+=b.volume*(+k.scheme)/100;}}const min=Math.max(0,+o.minimum*12-acquiring-interchange-scheme),extra=v*(+o.surcharge)/100,terminal=12*(+o.rent)*(+o.terminals),other=12*(+o.monthly)+(+o.annual),setup=(+o.setup)/c.years;return {acquiring,interchange,scheme,twint,min,extra,terminal,other,setup,total:acquiring+interchange+scheme+twint+min+extra+terminal+other+setup};}
 function validOffer(o){const shared=['rent','terminals','monthly','annual','setup','minimum','surcharge'];if(!o.name.trim()||shared.some(k=>num(o[k])===null)||!Number.isInteger(+o.terminals))return false;return kinds.every(k=>{const share=+k.share;if(share<=0&&(!txMixEnabled||+k.tx<=0))return true;const rate=o.model==='split'||k.id==='twint'?o.rates[k.id]:o.rate;return num(rate)!==null&&num(o.fixed[k.id])!==null;});}
 function calculate(){
-  if($('submission'))$('submission').hidden=mode!=='competitor';if($('competitor-context'))$('competitor-context').hidden=mode!=='competitor';
+  $('competitor-context').hidden=mode!=='competitor';
   const c=context(),current=offers(),usesIc=current.some(o=>o.model==='icpp');
   $('mix-status').textContent=T('activeShare',{share:fmt(c.share,1)});
   $('mix-tag').textContent=T(mixConfirmed?'mixChecked':'mixPending');
@@ -47,9 +47,9 @@ function calculate(){
   c.txMixValid=!txMixEnabled||kinds.every(k=>num(k.tx)!==null&&Number.isInteger(num(k.tx)))&&kinds.reduce((a,k)=>a+(+k.tx),0)===c.tx;
   $('tx-mix-error').textContent=c.txMixValid?'':T('invalidTx',{tx:fmt(c.tx||0)});
   $('ticket').textContent=c.volume>0&&c.tx>0?T('ticket',{value:chf(c.volume/c.tx)}):'';
-  const ready=!!$('channel')?.value&&c.volume>0&&c.tx>0&&Number.isInteger(c.tx)&&Number.isInteger(c.years)&&c.years>=1&&c.years<=10&&c.mixValid&&c.txMixValid&&current.every(validOffer);
+  const ready=c.volume>0&&c.tx>0&&Number.isInteger(c.tx)&&Number.isInteger(c.years)&&c.years>=1&&c.years<=10&&c.mixValid&&c.txMixValid&&current.every(validOffer);
   $('message').hidden=ready;$('result').hidden=!ready;$('print').disabled=!ready;
-  if(!ready){$('message').textContent=!$('channel')?.value?T('requiredChannel'):!c.mixValid||!c.txMixValid?T('inputMix'):T('inputRates');current.forEach((o,i)=>{$(`total-${i}`).textContent=T('pendingCost');});return;}
+  if(!ready){$('message').textContent=!c.mixValid||!c.txMixValid?T('inputMix'):T('inputRates');current.forEach((o,i)=>{$(`total-${i}`).textContent=T('pendingCost');});return;}
   const ranked=current.map((o,i)=>({o,i,r:cost(o,c)})).sort((a,b)=>a.r.total-b.r.total);
   current.forEach((o,i)=>{$(`total-${i}`).innerHTML=`<span>${T('annualCost')}</span><strong>${chf(cost(o,c).total)}</strong>`;});
   const tied=Math.abs(ranked[1].r.total-ranked[0].r.total)<.005;$('winner').textContent=tied?['Gleiche Gesamtkosten','Coûts totaux identiques','Equal total costs','Costi totali uguali'][['de','fr','en','it'].indexOf(I.lang)]:name(ranked[0].o);
@@ -66,7 +66,7 @@ function calculate(){
   $('limits').textContent=T('breakdownDate',{date:new Intl.DateTimeFormat(I.locale).format(new Date()),demo:demo?T('exampleCaveat'):'',tx:T(txMixEnabled?'transactionActual':'transactionAssumed'),mix:T(mixConfirmed?'confirmed':'unconfirmed'),ic:usesIc?T('icNote'):'',limits:T('limitations')});
 }
 function switchMode(next){mode=next;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));$('mode-help').textContent=T(mode==='internal2'?'modeHelp2':mode==='internal3'?'modeHelp3':'modeHelpCompetitor');renderOffers();calculate();}
-function refreshLanguage(code){I.setLang(code);I.staticText();$('language-code').textContent=I.lang.toUpperCase();$('language-heading').textContent=T('languageHeading');$('language-trigger').setAttribute('aria-label',T('languageTrigger'));document.querySelector('.language-close').setAttribute('aria-label',T('languageClose'));document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===I.lang)));$('demo').textContent=T(demo?'demoLoaded':'demoButton');$('mode-help').textContent=T(mode==='internal2'?'modeHelp2':mode==='internal3'?'modeHelp3':'modeHelpCompetitor');renderMix();renderOffers();calculate();}
+function refreshLanguage(code){I.setLang(code);I.staticText();$('option-count-label').textContent=T('optionCount');$('language-code').textContent=I.lang.toUpperCase();$('language-heading').textContent=T('languageHeading');$('language-trigger').setAttribute('aria-label',T('languageTrigger'));document.querySelector('.language-close').setAttribute('aria-label',T('languageClose'));document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===I.lang)));$('demo').textContent=T(demo?'demoLoaded':'demoButton');$('mode-help').textContent=T(mode==='internal2'?'modeHelp2':mode==='internal3'?'modeHelp3':'modeHelpCompetitor');renderMix();renderOffers();calculate();}
 const languageTrigger=$('language-trigger'),languageMenu=$('language-menu'),languageClose=document.querySelector('.language-close');
 function closeLanguage(restoreFocus=false){languageMenu.hidden=true;languageTrigger.setAttribute('aria-expanded','false');document.body.classList.remove('language-open');languageMenu.setAttribute('aria-modal','false');if(restoreFocus)languageTrigger.focus();}
 function openLanguage(){languageMenu.hidden=false;languageTrigger.setAttribute('aria-expanded','true');document.body.classList.add('language-open');languageMenu.setAttribute('aria-modal',String(matchMedia('(max-width: 600px)').matches));languageMenu.querySelector('[aria-pressed="true"]').focus();}
@@ -82,13 +82,10 @@ $('print').onclick=()=>{document.querySelectorAll('.result-details').forEach(d=>
 $('years').oninput=calculate;
 $('mix-confirm').onchange=e=>{mixConfirmed=e.target.checked;calculate();};
 $('tx-mix-toggle').onchange=e=>{txMixEnabled=e.target.checked;$('tx-mix').hidden=!txMixEnabled;calculate();};
-window.PCCCalculator={refresh:calculate,
- setCompetitorCount(n){competitorCount=n;renderOffers();calculate();},
- reset(){location.reload();},
- snapshot(){const c=context();return {ready:!$('print').disabled,demo,mixConfirmed,volume:c.volume,mode,
- mix:Object.fromEntries(kinds.map(k=>[k.id,+k.share])),
- assumptions:Object.fromEntries(kinds.filter(k=>k.id!=='twint').map(k=>[k.id,{ic:+k.ic,scheme:+k.scheme}])),
- offers:offers().map(o=>({...o,name:name(o),provider:o===competitor?'competitor':'Nexi',rates:Object.fromEntries(groups.map(g=>[g,o.rates[g]===''?null:+o.rates[g]])),fixed:Object.fromEntries(groups.map(g=>[g,+o.fixed[g]])),...Object.fromEntries(['rate','rent','terminals','monthly','annual','setup','minimum','surcharge'].map(k=>[k,o[k]===''?null:+o[k]]))}))};}
-};
+$('option-count').addEventListener('change',e=>{
+  competitorCount=Number(e.target.value);
+  renderOffers();
+  calculate();
+});
 I.setLang('de');I.staticText();renderMix();switchMode('internal2');refreshLanguage('de');
 })();
